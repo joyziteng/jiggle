@@ -32,6 +32,9 @@ public struct Photo: Identifiable, Hashable, Sendable {
   public var location: Location?
   /// When it was added to the library.
   public var added: Date?
+  /// How far the photo is turned clockwise, in degrees, after its original
+  /// is upright: 0, 90, 180, or 270.  Its renditions are turned already.
+  public var rotate: Int
   /// The original.  Nil for a photo whose first import isn't done.
   public var blobId: String?
   /// Facts about the original.
@@ -76,6 +79,7 @@ public struct Photo: Identifiable, Hashable, Sendable {
     self.taken = v["taken"]?.stringValue
     self.location = v["location"].flatMap(Location.init)
     self.added = v["added"]?.stringValue.flatMap(parseDate)
+    self.rotate = v["rotate"]?.doubleValue.map { Int($0) } ?? 0
     self.blobId = v["blobId"]?.stringValue
     self.original = v["original"].flatMap(Original.init)
     let job = v["importJob"]?.objectValue

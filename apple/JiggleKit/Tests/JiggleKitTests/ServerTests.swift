@@ -175,6 +175,20 @@ struct LiveServer {
     #expect(facts[kCGImagePropertyGPSDictionary] == nil)
   }
 
+  // A photo's original can be drawn, at the size a display needs, with more
+  // than its renditions have: an iPhone's photo has its highlights.
+  @Test func originals() async throws {
+    let library = try await openLibrary()
+    defer { library.stop() }
+    let photo = try #require(library.stack.first { $0.kind == .photo && $0.original?.width == 5712 })
+    let tv = CGSize(width: 3840, height: 2160)
+    let image = try #require(await library.originalImage(for: photo, filling: tv, highDynamicRange: true))
+    #expect(image.width == 2880 && image.height == 2160)
+    #expect(image.contentHeadroom > 1)
+    let plain = try #require(await library.originalImage(for: photo, filling: tv, highDynamicRange: false))
+    #expect(plain.contentHeadroom == 1)
+  }
+
   // A video can be streamed: the server gives any part of it that's asked
   // for, and says that it's a video.
   @Test func streaming() async throws {

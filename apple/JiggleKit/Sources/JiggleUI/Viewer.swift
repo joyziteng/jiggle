@@ -84,6 +84,7 @@ struct Viewer: View {
       if motion.playback.photoId != current { motion.playback.stop() }
       prefetchNeighbors()
     }
+    .onChange(of: motion.presenting) { prefetchNeighbors() }
     #if os(iOS)
     .presentsExternally(library: library, motion: motion)
     #endif
@@ -121,6 +122,8 @@ struct Viewer: View {
     guard let index else { return }
     for i in [index - 1, index + 1] where photos.indices.contains(i) {
       if let r = photos[i].largestImage { library.prefetch(r) }
+      // An external display shows originals.
+      if motion.presenting { library.prefetchOriginal(of: photos[i]) }
     }
   }
 

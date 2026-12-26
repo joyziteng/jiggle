@@ -1,6 +1,7 @@
 #if os(iOS)
 import AVFoundation
 import JiggleKit
+import os
 import SwiftUI
 import UIKit
 
@@ -16,21 +17,26 @@ struct Presentation: View {
   /// What's drawn, which is the last photo until the next one is here, so
   /// that the screen doesn't go black between them.
   @State private var shown: Shown?
+  /// Whether the display can show what's brighter than white.
+  @State private var highDynamicRange = false
   @Environment(\.displayScale) private var scale
 
   private struct Shown {
     var id: String
     var image: CGImage
+    /// How the image is to be turned, if it isn't already.
+    var orientation = Image.Orientation.up
   }
 
   var body: some View {
     GeometryReader { geometry in
-      let maxPixels = Int((max(geometry.size.width, geometry.size.height) * scale).rounded(.up))
+      let pixels = CGSize(width: geometry.size.width * scale, height: geometry.size.height * scale)
       ZStack {
         Color.black
         if let shown {
-          Image(decorative: shown.image, scale: 1)
+          Image(decorative: shown.image, scale: 1, orientation: shown.orientation)
             .resizable()
+            .allowedDynamicRange(.high)
             .scaledToFit()
             .frame(width: geometry.size.width, height: geometry.size.height)
             // A better image of the same photo just takes its place.
@@ -41,14 +47,23 @@ struct Presentation: View {
           PlayerScreen(player: player)
         }
       }
-      .task(id: "\(motion.photo?.id ?? "")@\(maxPixels)") { await load(maxPixels: maxPixels) }
+      .task(id: Wanted(photo: motion.photo, pixels: pixels, highDynamicRange: highDynamicRange)) { await load(filling: pixels) }
+      .background(HeadroomReader { highDynamicRange = $0 > 1 })
     }
     .ignoresSafeArea()
     .statusBarHidden()
   }
 
-  /// Shows the photo's grid image, which is here already, then its largest.
-  private func load(maxPixels: Int) async {
+  private struct Wanted: Equatable {
+    var photo: Photo?
+    var pixels: CGSize
+    var highDynamicRange: Bool
+  }
+
+  /// Shows the photo's grid image, which is here already, then its largest
+  /// rendition, and then its original.
+  private func load(filling pixels: CGSize) async {
+    let maxPixels = Int(max(pixels.width, pixels.height).rounded(.up))
     guard maxPixels > 0, let photo = motion.photo else { return }
     let large = photo.largestImage
     for rendition in [photo.renditions[Thumbnails.rendition], large].compactMap(\.self) {
@@ -61,7 +76,51 @@ struct Presentation: View {
         shown = Shown(id: photo.id, image: image)
       }
     }
+    guard let image = await library.originalImage(for: photo, filling: pixels, highDynamicRange: highDynamicRange),
+          !Task.isCancelled else { return }
+    withAnimation(shown?.id == photo.id ? nil : .easeInOut(duration: 0.3)) {
+      shown = Shown(id: photo.id, image: image, orientation: photo.orientation)
+    }
   }
+}
+
+extension Photo {
+  /// Its `rotate`, as a way to draw its original.
+  var orientation: Image.Orientation {
+    switch rotate {
+    case 90: .right
+    case 180: .down
+    case 270: .left
+    default: .up
+    }
+  }
+}
+
+/// Reports how much brighter than white the display it's on can go, which
+/// is 1 if it can't.
+private struct HeadroomReader: UIViewRepresentable {
+  let action: (CGFloat) -> Void
+
+  final class Probe: UIView {
+    var action: (CGFloat) -> Void = { _ in }
+
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      guard let screen = window?.windowScene?.screen else { return }
+      Logger(subsystem: "systems.semiotic.jiggle", category: "presentation")
+        .notice("external display: headroom \(screen.potentialEDRHeadroom), \(screen.nativeBounds.width) by \(screen.nativeBounds.height)")
+      // Not during the update that put this in the window.
+      Task { action(screen.potentialEDRHeadroom) }
+    }
+  }
+
+  func makeUIView(context: Context) -> Probe {
+    let probe = Probe()
+    probe.action = action
+    return probe
+  }
+
+  func updateUIView(_ probe: Probe, context: Context) { probe.action = action }
 }
 
 /// A video with no controls, drawn by a player that's controlled elsewhere.

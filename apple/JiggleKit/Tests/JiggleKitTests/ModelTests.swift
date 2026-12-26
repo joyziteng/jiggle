@@ -123,3 +123,22 @@ func checkDuration(_ seconds: Double, is expected: String, sourceLocation: Sourc
   #expect(photo("bare").location == nil)
   #expect(photo("bare").original == nil)
 }
+
+// checkPixels checks how large a photo's original is drawn on a 4K display,
+// by its longest side.
+func checkPixels(_ width: Int, _ height: Int, rotate: Int = 0, is expected: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+  var p = photo("p")
+  p.rotate = rotate
+  p.original = Original(.object(["width": .number(Double(width)), "height": .number(Double(height))]))
+  #expect(p.originalPixels(filling: CGSize(width: 3840, height: 2160)) == expected, sourceLocation: sourceLocation)
+}
+
+@Test func originalsOnALargeDisplay() {
+  checkPixels(5712, 4284, is: 2880)
+  checkPixels(4284, 5712, is: 2160)
+  checkPixels(5712, 4284, rotate: 90, is: 2160)
+  checkPixels(4284, 5712, rotate: 270, is: 2880)
+  checkPixels(5712, 4284, rotate: 180, is: 2880)
+  checkPixels(8000, 2000, is: 3840)
+  checkPixels(800, 600, is: 800)
+}

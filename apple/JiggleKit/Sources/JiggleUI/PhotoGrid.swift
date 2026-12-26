@@ -87,6 +87,11 @@ struct PhotoGrid<Header: View>: View {
         Viewer(library: library, photos: stack, current: $current) { setViewing(false) }
       }
     }
+    // The window's toolbar is over the viewer, not under it.  In an album,
+    // its back button leaves the album, not the photo.  The rest of it has
+    // to stay: hiding it all would hide the window's own buttons.
+    .navigationBarBackButtonHidden(viewing)
+    .toolbar(removing: viewing ? .title : nil)
     #endif
   }
 

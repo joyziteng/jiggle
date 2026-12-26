@@ -7,10 +7,21 @@ struct AlbumLink: Hashable {
   var id: String
 }
 
+/// Goes to an album from wherever this is, for what can't be a
+/// `NavigationLink` because it's shown over the navigation, not in it.  It
+/// has the path, not a closure that changes it, because SwiftUI can't tell
+/// whether a closure in the environment has changed.
+struct ShowAlbumAction {
+  var path: Binding<[AlbumLink]>?
+
+  @MainActor func callAsFunction(_ link: AlbumLink) {
+    // A photo opened from an album links to that album, too.
+    if let path, path.wrappedValue.last != link { path.wrappedValue.append(link) }
+  }
+}
+
 extension EnvironmentValues {
-  /// Goes to an album from wherever this is, for what can't be a
-  /// `NavigationLink` because it's shown over the navigation, not in it.
-  @Entry var showAlbum: @MainActor (AlbumLink) -> Void = { _ in }
+  @Entry var showAlbum = ShowAlbumAction()
 }
 
 /// The albums the site lists, in its order, as its album page shows them: a

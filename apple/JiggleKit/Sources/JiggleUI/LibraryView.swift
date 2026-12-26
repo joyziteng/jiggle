@@ -104,10 +104,7 @@ struct LibrarySection<Content: View>: View {
         }
         #endif
     }
-    .environment(\.showAlbum) { link in
-      // A photo opened from an album links to that album, too.
-      if path.last != link { path.append(link) }
-    }
+    .environment(\.showAlbum, ShowAlbumAction(path: $path))
   }
 }
 

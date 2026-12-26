@@ -62,7 +62,9 @@ offline.
 With a TV or another display connected to an iPhone or iPad, by cable or by
 AirPlay mirroring, a photo that's open fills that display, without the
 controls.  It follows as the viewer moves, and plays the video that the
-viewer plays.  The device doesn't sleep meanwhile.  Zooming in and the
+viewer plays.  A photo is drawn there from its original, once that's here,
+for its resolution and, on a display that has it, its high dynamic range.
+The device doesn't sleep meanwhile.  Zooming in and the
 details stay on the device.  With no photo open, the display mirrors the
 device, as usual.
 

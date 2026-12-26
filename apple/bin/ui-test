@@ -147,12 +147,12 @@ sub add_new_photo ($udid) {
   run('xcrun', 'simctl', 'privacy', $udid, 'grant', 'photos', 'systems.semiotic.jiggle');
 }
 
-# connect_tv connects a 1080p external display to the simulator, or
+# connect_tv connects a 4K external display to the simulator, or
 # disconnects it.  The simulator must be booted.
 sub connect_tv ($udid, $on) {
   my @screen = ('xcrun', 'simctl', 'io', $udid, 'screenConfig', '--display=external');
   run(@screen, 'power', $on ? 'on' : 'off');
-  run(@screen, 'geometry', '1920x1080') if $on;
+  run(@screen, 'geometry', '3840x2160') if $on;
 }
 
 sub run (@command) {

@@ -7,6 +7,7 @@
 //	jiggle expire --db FILE --library DIR [--really]
 //	jiggle fsck --db FILE --library DIR [--verify]
 //	jiggle stale --db FILE [--really]
+//	jiggle export --db FILE --out DIR
 //	jiggle sync --db FILE --site DIR [--to rsync|bunny] [--dry-run] [--purge-all]
 //	jiggle ingest [--url URL] [--no-wait] [--discard-failed] FILE-OR-DIR...
 package main
@@ -39,6 +40,8 @@ func main() {
 		err = runFsck(ctx, os.Args[2:])
 	case "stale":
 		err = runStale(ctx, os.Args[2:])
+	case "export":
+		err = runExport(ctx, os.Args[2:])
 	case "ingest":
 		err = runIngest(ctx, os.Args[2:])
 	case "serve":

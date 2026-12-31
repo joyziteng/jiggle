@@ -119,6 +119,27 @@ and switched to in one transaction, so the site goes on publishing the old set
 until then.  A photo whose import is already under way, or one with no
 original, is left alone and counted.
 
+## Getting it out
+
+    jiggle export --db FILE --out DIR
+
+writes everything the database knows as a tree of TOML files: `jiggle.toml`
+for the site's own settings, `photos/<id>.toml` for each photo, and
+`albums/<slug>.toml` for each album.  That is the shape Perl jiggle's library
+had, and it is what a person or another program can read without jiggle or
+SQLite.
+
+It changes nothing in the database, and is safe while the server runs.  A file
+is written only when its bytes differ, so running it twice changes nothing and
+the tree can be kept in git; photos come out in order of id and albums in order
+of slug, so the same database always exports to the same bytes.
+
+A key a photo hasn't got is not written at all — no empty `taken`, no
+`rotate = 0` — so a file says only what is known.  Files already in the
+directory that the export doesn't have are left alone: the tree is written
+into, not made fresh, because a library may have files in it the database never
+heard of.
+
 ## What can't be made again
 
 The database and `originals/`.  See [backup.md](backup.md).  Renditions
